@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Send, CheckCircle2, MessageCircle, AlertCircle } from 'lucide-react'
+import { Send, CheckCircle2, MessageCircle, AlertCircle, Loader2, Mail } from 'lucide-react'
 import { profile } from '@/data/profile'
 
 const topics = [
@@ -21,33 +21,121 @@ export function ContactForm() {
     subject: '',
     message: '',
   })
-  const [status, setStatus] = useState<'idle' | 'ready' | 'error'>('idle')
+  const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'validation_error' | 'send_error'>('idle')
+  const [errorMessage, setErrorMessage] = useState<string>('')
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
     setForm({ ...form, [e.target.name]: e.target.value })
+    if (status === 'validation_error' || status === 'send_error') {
+      setStatus('idle')
+    }
   }
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-
-    if (!form.name || !form.email || !form.message) {
-      setStatus('error')
-      return
-    }
-
+  const buildMailtoUrl = () => {
     const finalSubject = form.subject
       ? `[${form.topic}] ${form.subject}`
       : `[${form.topic}] Inquiry from ${form.name}`
-
     const body = `Hi Virendra,\n\nName: ${form.name}\nEmail: ${form.email}\nTopic: ${form.topic}\n\nMessage:\n${form.message}\n\n---\nSent via portfolio contact form`
-
-    window.location.href = `mailto:${profile.email}?subject=${encodeURIComponent(
+    return `mailto:${profile.email}?subject=${encodeURIComponent(
       finalSubject
     )}&body=${encodeURIComponent(body)}`
+  }
 
-    setStatus('ready')
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+
+    if (!form.name.trim() || !form.email.trim() || !form.message.trim()) {
+      setStatus('validation_error')
+      return
+    }
+
+    const finalSubject = form.subject.trim()
+      ? `[${form.topic}] ${form.subject.trim()}`
+      : `[${form.topic}] Portfolio Inquiry from ${form.name.trim()}`
+
+    setStatus('sending')
+    setErrorMessage('')
+
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 6000)
+    const web3FormsKey = process.env.NEXT_PUBLIC_WEB3FORMS_KEY
+
+    try {
+      const response = web3FormsKey
+        ? await fetch('https://api.web3forms.com/submit', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+            },
+            signal: controller.signal,
+            body: JSON.stringify({
+              access_key: web3FormsKey,
+              name: form.name.trim(),
+              email: form.email.trim(),
+              subject: finalSubject,
+              topic: form.topic,
+              message: form.message.trim(),
+            }),
+          })
+        : await fetch(`https://formsubmit.co/ajax/${profile.email}`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+            },
+            signal: controller.signal,
+            body: JSON.stringify({
+              name: form.name.trim(),
+              email: form.email.trim(),
+              _replyto: form.email.trim(),
+              _subject: finalSubject,
+              topic: form.topic,
+              message: form.message.trim(),
+              _template: 'table',
+              _captcha: 'false',
+            }),
+          })
+
+      const data = await response.json().catch(() => null)
+      const isSuccess = data?.success === true || data?.success === 'true'
+
+      if (!response.ok || !isSuccess) {
+        throw new Error(
+          typeof data?.message === 'string' && data.message.trim()
+            ? data.message
+            : 'Direct email delivery failed.'
+        )
+      }
+
+      setStatus('sent')
+      setForm(prev => ({
+        ...prev,
+        name: '',
+        email: '',
+        subject: '',
+        message: '',
+      }))
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        setErrorMessage('Email service timed out after 6s.')
+      } else {
+        setErrorMessage(
+          err instanceof Error && err.message
+            ? err.message
+            : 'Direct email delivery failed.'
+        )
+      }
+      setStatus('send_error')
+    } finally {
+      clearTimeout(timeoutId)
+    }
+  }
+
+  const handleMailtoFallback = () => {
+    window.location.href = buildMailtoUrl()
   }
 
   const handleWhatsAppDirect = () => {
@@ -66,7 +154,7 @@ export function ContactForm() {
       <div className="mb-6">
         <h3 className="text-xl font-bold text-white">Send a Direct Message</h3>
         <p className="mt-1 text-xs text-slate-400">
-          Fill out the details below to generate an instant email draft or dispatch via WhatsApp.
+          Fill out the details below to send an email directly to my inbox or dispatch via WhatsApp.
         </p>
       </div>
 
@@ -145,13 +233,23 @@ export function ContactForm() {
       </label>
 
       {/* Submit Buttons */}
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <button
           type="submit"
-          className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-cyan-400 to-violet-500 px-6 py-3 text-xs font-bold text-slate-950 shadow-md transition hover:brightness-110"
+          disabled={status === 'sending'}
+          className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-cyan-400 to-violet-500 px-6 py-3 text-xs font-bold text-slate-950 shadow-md transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <Send size={15} />
-          Draft in Email App
+          {status === 'sending' ? (
+            <>
+              <Loader2 size={15} className="animate-spin" />
+              Sending Email...
+            </>
+          ) : (
+            <>
+              <Send size={15} />
+              Send Email
+            </>
+          )}
         </button>
 
         <button
@@ -164,17 +262,38 @@ export function ContactForm() {
         </button>
       </div>
 
-      {status === 'ready' && (
-        <div className="mt-4 flex items-center gap-2 rounded-xl border border-cyan-400/20 bg-cyan-400/10 p-3 text-xs text-cyan-200">
-          <CheckCircle2 size={16} className="shrink-0 text-cyan-400" />
-          <span>Email draft initiated. Simply hit &quot;Send&quot; in your mail client!</span>
+      {status === 'sent' && (
+        <div className="mt-4 flex items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-3 text-xs text-emerald-200">
+          <CheckCircle2 size={16} className="shrink-0 text-emerald-400" />
+          <span>
+            Message sent directly to {profile.email}! I&apos;ll get back to you shortly.
+          </span>
         </div>
       )}
 
-      {status === 'error' && (
+      {status === 'validation_error' && (
         <div className="mt-4 flex items-center gap-2 rounded-xl border border-rose-400/20 bg-rose-400/10 p-3 text-xs text-rose-200">
           <AlertCircle size={16} className="shrink-0 text-rose-400" />
           <span>Please fill in your name, email, and message before submitting.</span>
+        </div>
+      )}
+
+      {status === 'send_error' && (
+        <div className="mt-4 flex flex-col gap-2 rounded-xl border border-amber-400/30 bg-amber-500/10 p-3 text-xs text-amber-200 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2">
+            <AlertCircle size={16} className="shrink-0 text-amber-400" />
+            <span>
+              {errorMessage || 'Direct email delivery failed.'} You can also open your mail app.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={handleMailtoFallback}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-400/15 px-3 py-1.5 text-[11px] font-semibold text-amber-100 transition hover:bg-amber-400/25"
+          >
+            <Mail size={13} />
+            Open Email App
+          </button>
         </div>
       )}
     </motion.form>

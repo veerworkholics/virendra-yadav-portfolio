@@ -1,10 +1,9 @@
 'use client'
 
-import Image from 'next/image'
 import Link from 'next/link'
 import { sitePath } from '@/data/site-path'
 import { useEffect, useRef, useState } from 'react'
-import { motion, useMotionTemplate, useMotionValue, useSpring } from 'framer-motion'
+import { motion, useMotionValue, useSpring } from 'framer-motion'
 import gsap from 'gsap'
 import {
   ArrowRight,
@@ -26,6 +25,7 @@ import {
 import { SectionHeading } from '@/components/SectionHeading'
 import { ScrollToTop } from '@/components/ScrollToTop'
 import { ProjectCard } from '@/components/ProjectCard'
+import { HeroArchitectureUI } from '@/components/HeroArchitectureUI'
 import { projects } from '@/data/projects'
 import { skills } from '@/data/skills'
 import { profile } from '@/data/profile'
@@ -196,8 +196,6 @@ export default function HomePage() {
     rotateY.set(0)
   }
 
-  const imageTransform = useMotionTemplate`translate(${mouseX}px, ${mouseY}px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`
-
   // Featured landmark projects with authentic live screenshots
   const featuredProjects = [
     projects.find(p => p.id === 'webmittra')!,
@@ -312,7 +310,7 @@ export default function HomePage() {
               </div>
             </motion.div>
 
-            {/* 3D Neon Portrait Visual */}
+            {/* Interactive Backend Architecture UI */}
             <motion.div
               initial={{ opacity: 0, x: 30 }}
               animate={{ opacity: 1, x: 0 }}
@@ -325,23 +323,9 @@ export default function HomePage() {
               <div className="absolute -right-10 bottom-12 h-44 w-44 rounded-full bg-cyan-400/10 blur-3xl" />
               <motion.div
                 style={{ x: mouseX, y: mouseY, rotateX, rotateY }}
-                className="relative overflow-hidden rounded-[2rem] border border-white/10 shadow-[0_40px_120px_rgba(15,23,42,0.45)] sm:rounded-[2.5rem]"
+                className="relative"
               >
-                <motion.div
-                  animate={{ y: [0, -10, 0] }}
-                  transition={{ repeat: Infinity, duration: 4, ease: 'easeInOut' }}
-                  style={{ transform: imageTransform }}
-                  className="relative h-[340px] w-full sm:h-[430px] lg:h-[540px]"
-                >
-                  <Image
-                    src={sitePath('/virendra-yadav-neon-hero.png')}
-                    alt="Virendra Yadav, Senior Laravel Developer & Team Lead"
-                    fill
-                    priority
-                    className="object-contain object-top rounded-[2rem] sm:rounded-[2.5rem]"
-                    sizes="(max-width: 640px) 100vw, (max-width: 1000px) 75vw, 760px"
-                  />
-                </motion.div>
+                <HeroArchitectureUI />
               </motion.div>
             </motion.div>
           </div>

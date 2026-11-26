@@ -32,11 +32,10 @@ export function Navbar() {
       initial={{ y: -24, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.6, ease: 'easeOut' }}
-      className={`sticky top-0 z-50 border-b border-white/10 transition-all duration-300 ${
-        scrollY > 15
+      className={`sticky top-0 z-50 border-b border-white/10 transition-all duration-300 ${scrollY > 15
           ? 'bg-slate-950/80 shadow-[0_30px_100px_rgba(15,23,42,0.5)] backdrop-blur-2xl'
           : 'bg-slate-950/50 backdrop-blur-xl'
-      }`}
+        }`}
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
         {/* Brand / Logo */}
@@ -52,7 +51,7 @@ export function Navbar() {
               Virendra <span className="text-cyan-300">Yadav</span>
             </span>
             <span className="text-[10px] font-medium leading-tight text-slate-400">
-              Senior Laravel Lead
+              Senior Laravel Developer
             </span>
           </div>
         </Link>
@@ -60,14 +59,14 @@ export function Navbar() {
         {/* Desktop Navigation Links */}
         <nav className="hidden items-center gap-7 md:flex">
           {navItems.map(item => {
-            const isActive = pathname === item.href
+            const isActive =
+              item.href === '/' ? pathname === '/' : pathname?.startsWith(item.href)
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`relative text-xs font-semibold uppercase tracking-wider transition ${
-                  isActive ? 'text-cyan-300' : 'text-slate-300 hover:text-white'
-                }`}
+                className={`relative text-xs font-semibold uppercase tracking-wider transition ${isActive ? 'text-cyan-300' : 'text-slate-300 hover:text-white'
+                  }`}
               >
                 {item.label}
                 {isActive && (
@@ -141,11 +140,10 @@ export function Navbar() {
                     key={item.href}
                     href={item.href}
                     onClick={() => setOpen(false)}
-                    className={`rounded-xl px-4 py-3 text-sm font-semibold transition ${
-                      isActive
+                    className={`rounded-xl px-4 py-3 text-sm font-semibold transition ${isActive
                         ? 'border border-cyan-400/30 bg-cyan-400/10 text-cyan-200'
                         : 'text-slate-300 hover:bg-slate-900 hover:text-white'
-                    }`}
+                      }`}
                   >
                     {item.label}
                   </Link>

@@ -102,6 +102,20 @@ export const projects: Project[] = [
     links: [{ label: 'Visit FLASH India', url: 'https://flash.abacusedu.co/' }],
   },
   {
+    id: 'abacus-listening-competition',
+    title: 'Abacus Listening Competition Portal',
+    company: 'Workholics Infocorp',
+    category: 'Education',
+    featured: true,
+    image: '/abacus-listening-competition.png',
+    tech: ['Laravel', 'PHP', 'MySQL', 'Audio Exam Engine', 'Self-Practice Portal', 'Auto Evaluation'],
+    description:
+      'Dedicated Abacus listening competition and self-practice examination portal enabling students to train and compete with synchronized audio-driven assessments.',
+    longDescription:
+      'Built dual Student Portal and Self-Practice Portal workflows with secure authentication, timed audio-paced question delivery, automated answer evaluation, and real-time competition scoring.',
+    links: [{ label: 'Visit Listening Portal', url: 'https://listening.abacusedu.co/practice/' }],
+  },
+  {
     id: 'aryan-herbals',
     title: 'Aryan Herbals Global E-Commerce',
     company: 'Workholics Infocorp',
