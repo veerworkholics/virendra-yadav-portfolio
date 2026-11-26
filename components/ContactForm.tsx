@@ -20,9 +20,11 @@ export function ContactForm() {
     topic: 'Full-Time / Lead Role',
     subject: '',
     message: '',
+    botcheck: '',
   })
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'validation_error' | 'send_error'>('idle')
   const [errorMessage, setErrorMessage] = useState<string>('')
+  const [lastSentAt, setLastSentAt] = useState<number>(0)
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -45,6 +47,18 @@ export function ContactForm() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+
+    // Ignore automated bot submissions that fill the hidden honeypot field
+    if (form.botcheck) {
+      return
+    }
+
+    // Prevent rapid duplicate submissions (15s cooldown)
+    if (lastSentAt && Date.now() - lastSentAt < 15000) {
+      setErrorMessage('Please wait a few seconds before sending another message.')
+      setStatus('send_error')
+      return
+    }
 
     if (!form.name.trim() || !form.email.trim() || !form.message.trim()) {
       setStatus('validation_error')
@@ -111,12 +125,14 @@ export function ContactForm() {
       }
 
       setStatus('sent')
+      setLastSentAt(Date.now())
       setForm(prev => ({
         ...prev,
         name: '',
         email: '',
         subject: '',
         message: '',
+        botcheck: '',
       }))
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') {
@@ -140,7 +156,11 @@ export function ContactForm() {
 
   const handleWhatsAppDirect = () => {
     const text = `Hi Virendra, my name is ${form.name || 'there'}. I am reaching out regarding *${form.topic}*.\n\nMessage: ${form.message || 'I would like to discuss a project with you.'}`
-    window.open(`https://wa.me/919074900032?text=${encodeURIComponent(text)}`, '_blank')
+    window.open(
+      `https://wa.me/919074900032?text=${encodeURIComponent(text)}`,
+      '_blank',
+      'noopener,noreferrer'
+    )
   }
 
   return (
@@ -181,12 +201,25 @@ export function ContactForm() {
         </div>
       </div>
 
+      {/* Hidden honeypot field for spam bot protection */}
+      <input
+        type="text"
+        name="botcheck"
+        value={form.botcheck}
+        onChange={handleChange}
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="hidden"
+      />
+
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block space-y-1.5 text-xs font-medium text-slate-300">
           <span>Your Name *</span>
           <input
             name="name"
             required
+            maxLength={100}
             value={form.name}
             onChange={handleChange}
             className="w-full rounded-xl border border-white/10 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 placeholder-slate-500 outline-none transition focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400"
@@ -200,6 +233,7 @@ export function ContactForm() {
             name="email"
             required
             type="email"
+            maxLength={160}
             value={form.email}
             onChange={handleChange}
             className="w-full rounded-xl border border-white/10 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 placeholder-slate-500 outline-none transition focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400"
@@ -212,6 +246,7 @@ export function ContactForm() {
         <span>Subject (Optional)</span>
         <input
           name="subject"
+          maxLength={150}
           value={form.subject}
           onChange={handleChange}
           className="w-full rounded-xl border border-white/10 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 placeholder-slate-500 outline-none transition focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400"
@@ -225,6 +260,7 @@ export function ContactForm() {
           name="message"
           required
           rows={5}
+          maxLength={2000}
           value={form.message}
           onChange={handleChange}
           className="w-full rounded-2xl border border-white/10 bg-slate-950/80 px-4 py-3.5 text-sm text-slate-100 placeholder-slate-500 outline-none transition focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400"

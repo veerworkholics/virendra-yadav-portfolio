@@ -30,6 +30,7 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: 'Virendra Yadav' }],
   creator: 'Virendra Yadav',
+  referrer: 'strict-origin-when-cross-origin',
   openGraph: {
     title: 'Virendra Yadav | Senior Laravel Developer & Technical Team Lead',
     description:

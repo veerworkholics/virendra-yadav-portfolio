@@ -128,7 +128,7 @@ const ACCENT_STYLES: Record<
  * Interactive hero architecture console with topology map, 3D blueprint, and API probe views.
  */
 export function HeroArchitectureUI() {
-  const [mode, setMode] = useState<ViewMode>('map')
+  const [mode, setMode] = useState<ViewMode>('blueprint')
   const [activeId, setActiveId] = useState<string>('core')
   const [probeLatency, setProbeLatency] = useState<number>(18)
   const [probeCount, setProbeCount] = useState<number>(1)
@@ -166,8 +166,8 @@ export function HeroArchitectureUI() {
         <div className="flex items-center rounded-full border border-white/10 bg-slate-900/90 p-0.5 text-[11px] font-medium">
           {(
             [
-              { id: 'map', label: 'Topology' },
               { id: 'blueprint', label: '3D Diagram' },
+              { id: 'map', label: 'Topology' },
               { id: 'console', label: 'API Probe' },
             ] as const
           ).map((tab) => (
